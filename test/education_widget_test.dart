@@ -171,7 +171,7 @@ void main() {
       expect(writes, 1);
 
       saved = {..._entry, 'institution': 'Kampus Baru'};
-      pending.complete(_json(saved!, 201));
+      pending.complete(_json(saved, 201));
       await tester.pumpAndSettle();
       expect(find.text('Pendidikan berhasil ditambahkan.'), findsOneWidget);
       await _tap(tester, find.text('Tutup'));
