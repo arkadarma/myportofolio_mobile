@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 
 class ApiException implements Exception {
@@ -19,6 +20,7 @@ class ApiClient {
     : _client = client ?? http.Client();
 
   static const _timeout = Duration(seconds: 15);
+  static const _educationPath = '/api/v1/education/';
   static const _projectPath = '/api/v1/projects/';
   static const _acceptJson = {'Accept': 'application/json'};
   static const _jsonHeaders = {
@@ -29,7 +31,7 @@ class ApiClient {
   final http.Client _client;
   final String baseUrl;
 
-  Uri _uri(String path) => Uri.parse('$baseUrl$path');
+  Uri _uri(String path) => Uri.parse(baseUrl).resolve(path);
 
   Future<List<Project>> getProjects() async {
     final response = await _client
@@ -57,6 +59,94 @@ class ApiClient {
     _ensureSuccess(response);
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     return Project.fromJson(decoded as Map<String, dynamic>);
+  }
+
+  Future<List<Education>> getEducation() async {
+    final response = await _client
+        .get(_uri(_educationPath), headers: _acceptJson)
+        .timeout(_timeout);
+    switch (_decodeResponse(response)) {
+      case final List<Object?> entries:
+        return entries
+            .map((entry) => Education.fromJson(_jsonObject(entry)))
+            .toList();
+      default:
+        throw const FormatException('Expected an Education list.');
+    }
+  }
+
+  Future<Education> createEducation(
+    Education entry, {
+    required String token,
+  }) async {
+    final response = await _client
+        .post(
+          _uri(_educationPath),
+          headers: _educationWriteHeaders(token),
+          body: jsonEncode(entry.toJson()),
+        )
+        .timeout(_timeout);
+    return Education.fromJson(_jsonObject(_decodeResponse(response)));
+  }
+
+  Future<Education> updateEducation(
+    String id,
+    Education entry, {
+    required String token,
+  }) async {
+    final response = await _client
+        .patch(
+          _educationUri(id),
+          headers: _educationWriteHeaders(token),
+          body: jsonEncode(entry.toJson()),
+        )
+        .timeout(_timeout);
+    return Education.fromJson(_jsonObject(_decodeResponse(response)));
+  }
+
+  Future<void> deleteEducation(String id, {required String token}) async {
+    final response = await _client
+        .delete(
+          _educationUri(id),
+          headers: {..._acceptJson, 'Authorization': 'Token $token'},
+        )
+        .timeout(_timeout);
+    _ensureSuccess(response);
+  }
+
+  Future<({bool canEdit, bool canDelete})> getEducationPermissions({
+    required String token,
+  }) async {
+    final response = await _client
+        .get(
+          _uri('${_educationPath}permissions/'),
+          headers: {..._acceptJson, 'Authorization': 'Token $token'},
+        )
+        .timeout(_timeout);
+    switch (_decodeResponse(response)) {
+      case {'can_edit': final bool canEdit, 'can_delete': final bool canDelete}:
+        return (canEdit: canEdit, canDelete: canDelete);
+      default:
+        throw const FormatException('Expected Education permissions.');
+    }
+  }
+
+  Uri _educationUri(String id) =>
+      _uri('$_educationPath${Uri.encodeComponent(id)}/');
+
+  Map<String, String> _educationWriteHeaders(String token) => {
+    ..._jsonHeaders,
+    'Authorization': 'Token $token',
+  };
+
+  Object? _decodeResponse(http.Response response) {
+    _ensureSuccess(response);
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  Map<String, Object?> _jsonObject(Object? decoded) {
+    if (decoded is Map<String, Object?>) return decoded;
+    throw const FormatException('Expected a JSON object.');
   }
 
   Future<String> obtainToken(String username, String password) async {

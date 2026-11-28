@@ -18,6 +18,14 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Discards a rejected token without ending a newer session.
+  bool clearSession({required String token}) {
+    if (_token != token) return false;
+    _token = null;
+    notifyListeners();
+    return true;
+  }
+
   Future<void> logout() async {
     final current = _token;
     if (current == null) return;
@@ -31,8 +39,7 @@ class AuthState extends ChangeNotifier {
     } on TimeoutException {
       // The local session still ends when the request times out.
     } finally {
-      _token = null;
-      notifyListeners();
+      clearSession(token: current);
     }
   }
 }
