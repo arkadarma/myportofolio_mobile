@@ -3,7 +3,7 @@ import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
 
-enum HomepageAction { portfolio, addProject, addEducation, logout }
+enum HomepageAction { portfolio, addProject, education, addEducation, logout }
 
 /// Data model for a portfolio action, including copy and visual treatment.
 class ItemHomepage {

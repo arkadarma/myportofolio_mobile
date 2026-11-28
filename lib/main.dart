@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
@@ -26,6 +27,7 @@ class _MyAppState extends State<MyApp> {
     homePageBuilder: (_) => MyHomePage(drawer: _drawer),
     projectListPageBuilder: (_) => ProjectListScreen(drawer: _drawer),
     projectFormPageBuilder: (_) => ProjectFormPage(drawer: _drawer),
+    educationListPageBuilder: (_) => EducationListScreen(drawer: _drawer),
     educationFormPageBuilder: (_) => EducationFormPage(drawer: _drawer),
   );
 

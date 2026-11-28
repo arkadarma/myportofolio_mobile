@@ -10,12 +10,14 @@ class LeftDrawer extends StatelessWidget {
     required this.homePageBuilder,
     required this.projectListPageBuilder,
     required this.projectFormPageBuilder,
+    required this.educationListPageBuilder,
     required this.educationFormPageBuilder,
   });
 
   final WidgetBuilder homePageBuilder;
   final WidgetBuilder projectListPageBuilder;
   final WidgetBuilder projectFormPageBuilder;
+  final WidgetBuilder educationListPageBuilder;
   final WidgetBuilder educationFormPageBuilder;
 
   @override
@@ -85,6 +87,17 @@ class LeftDrawer extends StatelessWidget {
               Navigator.push(
                 pageContext,
                 MaterialPageRoute(builder: projectFormPageBuilder),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.history_edu_outlined),
+            title: const Text('Education'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                pageContext,
+                MaterialPageRoute(builder: educationListPageBuilder),
               );
             },
           ),

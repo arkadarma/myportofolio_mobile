@@ -24,6 +24,13 @@ class MyHomePage extends StatelessWidget {
       action: HomepageAction.addProject,
     ),
     ItemHomepage(
+      name: 'Lihat Pendidikan',
+      description: 'Lihat riwayat pendidikan.',
+      icon: Icons.history_edu_outlined,
+      color: Colors.indigo,
+      action: HomepageAction.education,
+    ),
+    ItemHomepage(
       name: 'Tambah Pendidikan',
       description: 'Tambahkan riwayat pendidikan.',
       icon: Icons.school_outlined,
@@ -137,6 +144,7 @@ class MyHomePage extends StatelessWidget {
   void _openPage(BuildContext context, HomepageAction action) {
     final WidgetBuilder? pageBuilder = switch (action) {
       HomepageAction.addProject => drawer.projectFormPageBuilder,
+      HomepageAction.education => drawer.educationListPageBuilder,
       HomepageAction.addEducation => drawer.educationFormPageBuilder,
       HomepageAction.portfolio => drawer.projectListPageBuilder,
       HomepageAction.logout => null,
