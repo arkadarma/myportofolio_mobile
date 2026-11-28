@@ -1,28 +1,26 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:myportofolio_mobile/models/education_entry.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/validators/education_form_validators.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/education_summary_dialog.dart';
+import 'package:myportofolio_mobile/widgets/education_write_error.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class EducationFormPage extends StatefulWidget {
-  const EducationFormPage({super.key, required this.drawer});
+  const EducationFormPage({super.key, this.drawer, this.entry});
 
-  final LeftDrawer drawer;
+  final LeftDrawer? drawer;
+  final Education? entry;
 
   @override
   State<EducationFormPage> createState() => _EducationFormPageState();
 }
 
 class _EducationFormPageState extends State<EducationFormPage> {
-  static const List<String> _educationLevels = [
-    'SMA/SMK',
-    'Diploma',
-    'S1',
-    'S2',
-    'S3',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   final _institutionController = TextEditingController();
   final _majorController = TextEditingController();
@@ -32,10 +30,28 @@ class _EducationFormPageState extends State<EducationFormPage> {
 
   String? _selectedLevel;
   bool _isOngoing = false;
+  bool _isSaving = false;
   bool _hasSubmitted = false;
   int _resetGeneration = 0;
 
   int get _currentYear => DateTime.now().year;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreInitialValues();
+  }
+
+  void _restoreInitialValues() {
+    final entry = widget.entry;
+    _institutionController.text = entry?.institution ?? '';
+    _majorController.text = entry?.major ?? '';
+    _startYearController.text = entry?.startYear.toString() ?? '';
+    _graduationYearController.text = entry?.graduationYear?.toString() ?? '';
+    _descriptionController.text = entry?.description ?? '';
+    _selectedLevel = entry?.level;
+    _isOngoing = entry?.isOngoing ?? false;
+  }
 
   @override
   void dispose() {
@@ -51,111 +67,85 @@ class _EducationFormPageState extends State<EducationFormPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tambah Pendidikan'),
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
-      ),
-      drawer: widget.drawer,
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: _hasSubmitted
-              ? AutovalidateMode.onUserInteraction
-              : AutovalidateMode.disabled,
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.all(20),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _FormIntroduction(colorScheme: colorScheme),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      key: const ValueKey('institution-field'),
-                      controller: _institutionController,
-                      textCapitalization: TextCapitalization.words,
-                      maxLength: EducationFormValidators.institutionMaxLength,
-                      decoration: _fieldDecoration(
-                        label: 'Nama institusi',
-                        hint: 'Contoh: Universitas Indonesia',
-                        icon: Icons.account_balance_outlined,
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.entry == null ? 'Tambah Pendidikan' : 'Edit Pendidikan',
+          ),
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+        ),
+        drawer: _isSaving ? null : widget.drawer,
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _hasSubmitted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _FormIntroduction(colorScheme: colorScheme),
+                      const SizedBox(height: 24),
+                      TextFormField(
+                        key: const ValueKey('institution-field'),
+                        controller: _institutionController,
+                        textCapitalization: TextCapitalization.words,
+                        maxLength: EducationFormValidators.institutionMaxLength,
+                        decoration: _fieldDecoration(
+                          label: 'Nama institusi',
+                          hint: 'Contoh: Universitas Indonesia',
+                          icon: Icons.account_balance_outlined,
+                        ),
+                        validator: EducationFormValidators.institution,
                       ),
-                      validator: EducationFormValidators.institution,
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('education-level-$_resetGeneration'),
-                      initialValue: _selectedLevel,
-                      isExpanded: true,
-                      decoration: _fieldDecoration(
-                        label: 'Jenjang pendidikan',
-                        icon: Icons.school_outlined,
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('education-level-$_resetGeneration'),
+                        initialValue: _selectedLevel,
+                        isExpanded: true,
+                        decoration: _fieldDecoration(
+                          label: 'Jenjang pendidikan',
+                          icon: Icons.school_outlined,
+                        ),
+                        items: Education.levels
+                            .map(
+                              (level) => DropdownMenuItem(
+                                value: level,
+                                child: Text(level),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedLevel = value);
+                        },
+                        validator: EducationFormValidators.level,
                       ),
-                      items: _educationLevels
-                          .map(
-                            (level) => DropdownMenuItem(
-                              value: level,
-                              child: Text(level),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        setState(() => _selectedLevel = value);
-                      },
-                      validator: EducationFormValidators.level,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('major-field'),
-                      controller: _majorController,
-                      textCapitalization: TextCapitalization.words,
-                      maxLength: EducationFormValidators.majorMaxLength,
-                      decoration: _fieldDecoration(
-                        label: 'Jurusan / program studi',
-                        hint: 'Contoh: Ilmu Komputer',
-                        icon: Icons.menu_book_outlined,
-                      ),
-                      validator: EducationFormValidators.major,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('start-year-field'),
-                      controller: _startYearController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: false,
-                        signed: false,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      decoration: _fieldDecoration(
-                        label: 'Tahun masuk',
-                        hint: 'Contoh: 2022',
-                        icon: Icons.calendar_today_outlined,
-                      ),
-                      validator: (value) => EducationFormValidators.startYear(
-                        value,
-                        currentYear: _currentYear,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _OngoingEducationTile(
-                      value: _isOngoing,
-                      onChanged: (value) {
-                        setState(() => _isOngoing = value);
-                      },
-                    ),
-                    if (!_isOngoing) ...[
                       const SizedBox(height: 16),
                       TextFormField(
-                        key: ValueKey('graduation-year-$_isOngoing'),
-                        controller: _graduationYearController,
+                        key: const ValueKey('major-field'),
+                        controller: _majorController,
+                        textCapitalization: TextCapitalization.words,
+                        maxLength: EducationFormValidators.majorMaxLength,
+                        decoration: _fieldDecoration(
+                          label: 'Jurusan / program studi',
+                          hint: 'Contoh: Ilmu Komputer',
+                          icon: Icons.menu_book_outlined,
+                        ),
+                        validator: EducationFormValidators.major,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const ValueKey('start-year-field'),
+                        controller: _startYearController,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: false,
                           signed: false,
@@ -165,50 +155,85 @@ class _EducationFormPageState extends State<EducationFormPage> {
                           LengthLimitingTextInputFormatter(4),
                         ],
                         decoration: _fieldDecoration(
-                          label: 'Tahun lulus',
-                          hint: 'Contoh: 2026',
-                          icon: Icons.event_available_outlined,
+                          label: 'Tahun masuk',
+                          hint: 'Contoh: 2022',
+                          icon: Icons.calendar_today_outlined,
                         ),
-                        validator: (value) =>
-                            EducationFormValidators.graduationYear(
-                              value,
-                              currentYear: _currentYear,
-                              startYear: int.tryParse(
-                                _startYearController.text.trim(),
+                        validator: (value) => EducationFormValidators.startYear(
+                          value,
+                          currentYear: _currentYear,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _OngoingEducationTile(
+                        value: _isOngoing,
+                        onChanged: (value) {
+                          setState(() => _isOngoing = value);
+                        },
+                      ),
+                      if (!_isOngoing) ...[
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          key: ValueKey('graduation-year-$_isOngoing'),
+                          controller: _graduationYearController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: false,
+                            signed: false,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(4),
+                          ],
+                          decoration: _fieldDecoration(
+                            label: 'Tahun lulus',
+                            hint: 'Contoh: 2026',
+                            icon: Icons.event_available_outlined,
+                          ),
+                          validator: (value) =>
+                              EducationFormValidators.graduationYear(
+                                value,
+                                currentYear: _currentYear,
+                                startYear: int.tryParse(
+                                  _startYearController.text.trim(),
+                                ),
+                                isOngoing: _isOngoing,
                               ),
-                              isOngoing: _isOngoing,
-                            ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        key: const ValueKey('description-field'),
+                        controller: _descriptionController,
+                        minLines: 3,
+                        maxLines: 5,
+                        maxLength: EducationFormValidators.descriptionMaxLength,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: _fieldDecoration(
+                          label: 'Deskripsi / pencapaian (opsional)',
+                          hint: 'Ceritakan fokus studi, pencapaian, atau kegiatan yang relevan.',
+                          icon: Icons.notes_outlined,
+                        ).copyWith(counterText: ''),
+                        validator: EducationFormValidators.description,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          '${_descriptionController.text.length}/'
+                          '${EducationFormValidators.descriptionMaxLength} karakter',
+                          key: const ValueKey('description-counter'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _FormActions(
+                        onSave: _isSaving ? null : _submitForm,
+                        onReset: _isSaving ? null : _confirmReset,
+                        isSaving: _isSaving,
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('description-field'),
-                      controller: _descriptionController,
-                      minLines: 3,
-                      maxLines: 5,
-                      maxLength: EducationFormValidators.descriptionMaxLength,
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: _fieldDecoration(
-                        label: 'Deskripsi / pencapaian (opsional)',
-                        hint: 'Ceritakan fokus studi, pencapaian, atau kegiatan yang relevan.',
-                        icon: Icons.notes_outlined,
-                      ).copyWith(counterText: ''),
-                      validator: EducationFormValidators.description,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        '${_descriptionController.text.length}/'
-                        '${EducationFormValidators.descriptionMaxLength} karakter',
-                        key: const ValueKey('description-counter'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _FormActions(onSave: _submitForm, onReset: _confirmReset),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -232,11 +257,13 @@ class _EducationFormPageState extends State<EducationFormPage> {
     );
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
+    if (_isSaving) return;
     setState(() => _hasSubmitted = true);
     if (!_formKey.currentState!.validate()) return;
 
-    final entry = EducationEntry(
+    final description = _descriptionController.text.trim();
+    final entry = Education(
       institution: _institutionController.text.trim(),
       level: _selectedLevel!,
       major: _majorController.text.trim(),
@@ -245,15 +272,48 @@ class _EducationFormPageState extends State<EducationFormPage> {
           ? null
           : int.parse(_graduationYearController.text.trim()),
       isOngoing: _isOngoing,
-      description: _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
+      description: description.isEmpty ? null : description,
     );
+    final id = widget.entry?.id;
+    FocusScope.of(context).unfocus();
+    setState(() => _isSaving = true);
 
-    showDialog<void>(
-      context: context,
-      builder: (_) => EducationSummaryDialog(entry: entry),
-    );
+    try {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+      final api = context.read<ApiClient>();
+      final token = context.read<AuthState>().token;
+      if (token == null) return;
+
+      final Education saved;
+      try {
+        saved = id == null
+            ? await api.createEducation(entry, token: token)
+            : await api.updateEducation(id, entry, token: token);
+      } on Exception catch (error) {
+        if (!mounted) return;
+        await handleEducationWriteError(
+          context,
+          error,
+          action: 'menyimpan pendidikan',
+          token: token,
+        );
+        return;
+      }
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (_) => EducationSummaryDialog(
+          entry: saved,
+          confirmation: id == null
+              ? 'Pendidikan berhasil ditambahkan.'
+              : 'Pendidikan berhasil diperbarui.',
+        ),
+      );
+      if (mounted) Navigator.pop(context, saved);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   Future<void> _confirmReset() async {
@@ -261,9 +321,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Reset formulir?'),
-        content: const Text(
-          'Semua isian akan dihapus dan pilihan dikembalikan ke nilai awal.',
-        ),
+        content: const Text('Semua isian akan dikembalikan ke nilai awal.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -280,14 +338,8 @@ class _EducationFormPageState extends State<EducationFormPage> {
     if (shouldReset != true || !mounted) return;
 
     _formKey.currentState!.reset();
-    _institutionController.clear();
-    _majorController.clear();
-    _startYearController.clear();
-    _graduationYearController.clear();
-    _descriptionController.clear();
     setState(() {
-      _selectedLevel = null;
-      _isOngoing = false;
+      _restoreInitialValues();
       _hasSubmitted = false;
       _resetGeneration++;
     });
@@ -359,10 +411,15 @@ class _OngoingEducationTile extends StatelessWidget {
 }
 
 class _FormActions extends StatelessWidget {
-  const _FormActions({required this.onSave, required this.onReset});
+  const _FormActions({
+    required this.onSave,
+    required this.onReset,
+    required this.isSaving,
+  });
 
-  final VoidCallback onSave;
-  final VoidCallback onReset;
+  final VoidCallback? onSave;
+  final VoidCallback? onReset;
+  final bool isSaving;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +440,7 @@ class _FormActions extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: onSave,
             icon: const Icon(Icons.save_outlined),
-            label: const Text('Simpan'),
+            label: Text(isSaving ? 'Menyimpan…' : 'Simpan'),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
             ),

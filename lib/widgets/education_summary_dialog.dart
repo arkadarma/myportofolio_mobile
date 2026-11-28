@@ -1,11 +1,17 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:myportofolio_mobile/models/education_entry.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/widgets/education_fields.dart';
 
-/// Readable, scrollable confirmation of the values submitted by the user.
+/// Scrollable confirmation of the values saved by the server.
 class EducationSummaryDialog extends StatelessWidget {
-  const EducationSummaryDialog({super.key, required this.entry});
+  const EducationSummaryDialog({
+    super.key,
+    required this.entry,
+    required this.confirmation,
+  });
 
-  final EducationEntry entry;
+  final Education entry;
+  final String confirmation;
 
   @override
   Widget build(BuildContext context) {
@@ -21,25 +27,9 @@ class EducationSummaryDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _SummaryRow(label: 'Institusi', value: entry.institution),
-              _SummaryRow(label: 'Jenjang', value: entry.level),
-              _SummaryRow(label: 'Jurusan', value: entry.major),
-              _SummaryRow(label: 'Tahun masuk', value: '${entry.startYear}'),
-              _SummaryRow(
-                label: 'Status',
-                value: entry.isOngoing
-                    ? 'Sedang berlangsung'
-                    : 'Lulus tahun ${entry.graduationYear}',
-              ),
-              if (entry.description != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Deskripsi / pencapaian',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(entry.description!),
-              ],
+              Text(confirmation, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 12),
+              EducationFields(entry: entry),
             ],
           ),
         ),
@@ -50,28 +40,6 @@ class EducationSummaryDialog extends StatelessWidget {
           child: const Text('Tutup'),
         ),
       ],
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 2),
-          Text(value),
-        ],
-      ),
     );
   }
 }

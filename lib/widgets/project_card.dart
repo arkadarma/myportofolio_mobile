@@ -44,7 +44,8 @@ class ItemCard extends StatelessWidget {
       return;
     }
 
-    if (item.action == HomepageAction.addProject &&
+    if ((item.action == HomepageAction.addProject ||
+            item.action == HomepageAction.addEducation) &&
         !await ensureLoggedIn(context)) {
       return;
     }

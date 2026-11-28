@@ -23,12 +23,17 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  late final LeftDrawer _drawer = LeftDrawer(
+  late final LeftDrawer _drawer = _buildDrawer();
+
+  LeftDrawer _buildDrawer({VoidCallback? onEducationSaved}) => LeftDrawer(
     homePageBuilder: (_) => MyHomePage(drawer: _drawer),
     projectListPageBuilder: (_) => ProjectListScreen(drawer: _drawer),
     projectFormPageBuilder: (_) => ProjectFormPage(drawer: _drawer),
-    educationListPageBuilder: (_) => EducationListScreen(drawer: _drawer),
+    educationListPageBuilder: (_) => EducationListScreen(
+      drawerBuilder: (onSaved) => _buildDrawer(onEducationSaved: onSaved),
+    ),
     educationFormPageBuilder: (_) => EducationFormPage(drawer: _drawer),
+    onEducationSaved: onEducationSaved,
   );
 
   @override

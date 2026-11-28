@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +13,7 @@ class LeftDrawer extends StatelessWidget {
     required this.projectFormPageBuilder,
     required this.educationListPageBuilder,
     required this.educationFormPageBuilder,
+    this.onEducationSaved,
   });
 
   final WidgetBuilder homePageBuilder;
@@ -19,6 +21,7 @@ class LeftDrawer extends StatelessWidget {
   final WidgetBuilder projectFormPageBuilder;
   final WidgetBuilder educationListPageBuilder;
   final WidgetBuilder educationFormPageBuilder;
+  final VoidCallback? onEducationSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -105,10 +108,8 @@ class LeftDrawer extends StatelessWidget {
             leading: const Icon(Icons.school_outlined),
             title: const Text('Add Education'),
             onTap: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: educationFormPageBuilder),
-              );
+              Navigator.pop(context);
+              openEducationForm(pageContext);
             },
           ),
           ListTile(
@@ -135,6 +136,15 @@ class LeftDrawer extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> openEducationForm(BuildContext context) async {
+    if (!await ensureLoggedIn(context) || !context.mounted) return;
+    final saved = await Navigator.push<Education>(
+      context,
+      MaterialPageRoute(builder: educationFormPageBuilder),
+    );
+    if (saved != null && context.mounted) onEducationSaved?.call();
   }
 
   void _openHome(BuildContext context) {

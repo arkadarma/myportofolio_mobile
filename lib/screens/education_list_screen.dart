@@ -6,9 +6,9 @@ import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
 
 class EducationListScreen extends StatefulWidget {
-  const EducationListScreen({super.key, required this.drawer});
+  const EducationListScreen({super.key, required this.drawerBuilder});
 
-  final LeftDrawer drawer;
+  final LeftDrawer Function(VoidCallback onSaved) drawerBuilder;
 
   @override
   State<EducationListScreen> createState() => _EducationListScreenState();
@@ -39,13 +39,19 @@ class _EducationListScreenState extends State<EducationListScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final drawer = widget.drawerBuilder(_reload);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Riwayat Pendidikan'),
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
       ),
-      drawer: widget.drawer,
+      drawer: drawer,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => drawer.openEducationForm(context),
+        tooltip: 'Tambah Pendidikan',
+        child: const Icon(Icons.add),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _refresh,
