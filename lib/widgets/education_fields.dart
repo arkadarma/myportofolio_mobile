@@ -51,7 +51,7 @@ class _Field extends StatelessWidget {
         children: [
           Text(label, style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 2),
-          SelectableText(value),
+          Text(value),
         ],
       ),
     );
