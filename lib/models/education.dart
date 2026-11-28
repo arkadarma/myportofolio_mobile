@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'education.g.dart';
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, checked: true)
 class Education {
   const Education({
     this.id,

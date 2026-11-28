@@ -24,7 +24,10 @@ class _EducationListScreenState extends State<EducationListScreen> {
   }
 
   void _reload() {
-    setState(() => _education = context.read<ApiClient>().getEducation());
+    final future = context.read<ApiClient>().getEducation();
+    setState(() {
+      _education = future;
+    });
   }
 
   Future<void> _refresh() async {

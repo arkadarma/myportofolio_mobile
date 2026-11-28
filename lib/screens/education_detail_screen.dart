@@ -175,7 +175,10 @@ class _EducationDetailScreenState extends State<EducationDetailScreen> {
                 : () {
                     final token = _permissionsToken;
                     if (token != null) {
-                      setState(() => _permissions = _loadPermissions(token));
+                      final future = _loadPermissions(token);
+                      setState(() {
+                        _permissions = future;
+                      });
                     }
                   },
             child: const Text('Gagal memeriksa izin. Coba lagi'),
