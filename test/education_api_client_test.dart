@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:myportofolio_mobile/models/education.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 
@@ -162,6 +163,15 @@ void main() {
         ),
       );
       await expectLater(malformed.getEducation(), throwsFormatException);
+      final invalidFields = _api(
+        (_) async => _json([
+          {'id': _id},
+        ], 200),
+      );
+      await expectLater(
+        invalidFields.getEducation(),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
       await expectLater(
         forbidden.deleteEducation(_id, token: 'fixture-token'),
         throwsA(

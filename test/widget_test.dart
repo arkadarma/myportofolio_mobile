@@ -26,6 +26,7 @@ void main() {
     expect(find.text('PBP D'), findsOneWidget);
     expect(find.text('Lihat Portofolio'), findsOneWidget);
     expect(find.text('Tambah Proyek'), findsOneWidget);
+    expect(find.text('Lihat Pendidikan'), findsOneWidget);
     expect(find.text('Tambah Pendidikan'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
     expect(find.text('Burhan'), findsNothing);
@@ -399,7 +400,9 @@ void main() {
 
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
-    expect(find.byType(EducationFormPage), findsOneWidget);
+    expect(find.byType(EducationFormPage), findsNothing);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.text('Lihat Pendidikan'), findsOneWidget);
   });
 
   testWidgets('education form rejects whitespace and reversed years', (
@@ -654,8 +657,17 @@ MyApp _app([Future<http.Response> Function(http.Request)? handler]) => MyApp(
     client: MockClient(
       handler ??
           (request) async {
-            expect(request.url.path, '/api/v1/auth/token/');
-            return _json({'token': 'fixture-token'});
+            if (request.url.path == '/api/v1/auth/token/') {
+              return _json({'token': 'fixture-token'});
+            }
+            expect(request.url.path, '/api/v1/education/');
+            expect(request.method, 'POST');
+            expect(request.headers['Authorization'], 'Token fixture-token');
+            final fields = jsonDecode(request.body) as Map<String, Object?>;
+            return _json({
+              'id': '9ecbc9df-c236-4851-a056-c2a3fd37da7c',
+              ...fields,
+            }, 201);
           },
     ),
   ),
@@ -722,6 +734,8 @@ Future<void> _openEducationForm(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Tambah Pendidikan'));
   await tester.tap(find.text('Tambah Pendidikan'));
   await tester.pumpAndSettle();
+  expect(find.byType(LoginScreen), findsOneWidget);
+  await _login(tester);
   expect(find.byType(EducationFormPage), findsOneWidget);
 }
 
