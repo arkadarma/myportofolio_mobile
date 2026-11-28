@@ -108,7 +108,10 @@ class _EducationListScreenState extends State<EducationListScreen> {
                       onTap: () => Navigator.push<void>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => EducationDetailScreen(entry: entry),
+                          builder: (_) => EducationDetailScreen(
+                            entry: entry,
+                            onChanged: _reload,
+                          ),
                         ),
                       ),
                     ),

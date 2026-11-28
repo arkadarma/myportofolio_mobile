@@ -11,6 +11,7 @@ class EducationFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final description = entry.description;
     final id = entry.id;
+    final graduationYear = entry.graduationYear;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -21,9 +22,11 @@ class EducationFields extends StatelessWidget {
         _Field(label: 'Tahun masuk', value: '${entry.startYear}'),
         _Field(
           label: 'Status',
-          value: entry.isOngoing
-              ? 'Sedang berlangsung'
-              : 'Lulus tahun ${entry.graduationYear}',
+          value: switch ((entry.isOngoing, graduationYear)) {
+            (true, _) => 'Sedang berlangsung',
+            (_, final int year) => 'Lulus tahun $year',
+            _ => 'Tahun lulus belum dicatat',
+          },
         ),
         if (description != null && description.isNotEmpty)
           _Field(label: 'Deskripsi / pencapaian', value: description),
