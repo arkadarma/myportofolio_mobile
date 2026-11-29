@@ -1,6 +1,8 @@
 
 # MyPortfolio Mobile
 
+[![CI](https://github.com/arkadarma/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=tugas-9)](https://github.com/arkadarma/myportofolio_mobile/actions/workflows/main.yaml)
+
 MyPortfolio Mobile adalah aplikasi portofolio pribadi sederhana yang dibuat menggunakan Flutter. Aplikasi ini menampilkan informasi pemilik serta tiga tombol aksi, yaitu Lihat Portofolio, Tambah Proyek, dan Logout.
 
 Proyek ini dibuat untuk memenuhi Individual Assignment 7 mata kuliah Pemrograman Berbasis Platform (PBP) Universitas Indonesia.
@@ -296,3 +298,470 @@ Setelah melakukan pemeriksaan, saya memastikan validasi berjalan sesuai aturan y
 ## Rencana Pengembangan
 
 Beberapa fitur yang masih dapat dikembangkan adalah penyimpanan data pendidikan, halaman daftar proyek, fitur edit proyek, dan autentikasi pengguna. Saat ini, data Education belum disimpan secara permanen.
+
+
+---
+
+# Tugas 9 — Flutter Backend Integration, Authentication, and CI/CD
+
+Pada Tugas 9, aplikasi MyPortfolio Mobile dikembangkan dengan mengintegrasikan fitur Education dari Assignment 8 dengan backend Django REST Framework (DRF). Pengembangan ini melanjutkan implementasi autentikasi, integrasi backend, dan CI/CD dari Tutorial 10.
+
+Data Education yang sebelumnya hanya ditampilkan melalui dialog sekarang dapat disimpan, ditampilkan, diperbarui, dan dihapus melalui REST API Django.
+
+## Fitur yang Diimplementasikan
+
+### Fitur Utama
+
+- Model Education menggunakan JsonSerializable dan code generation.
+- Menampilkan daftar Education dari backend tanpa harus login.
+- Menampilkan detail setiap Education.
+- Menghubungkan halaman Education dengan Home dan LeftDrawer.
+- Menggunakan FutureBuilder dan RefreshIndicator.
+- Menangani loading, empty, dan error state.
+- Menyediakan tombol Retry ketika pengambilan data gagal.
+- Menambahkan Education melalui formulir yang terintegrasi dengan backend.
+- Menggunakan TokenAuthentication untuk operasi tulis.
+- Menangani ApiException dan menampilkan pesan kesalahan melalui SnackBar.
+- Menghapus sesi dan meminta pengguna login kembali ketika menerima HTTP 401.
+- Memperbarui daftar Education setelah data berhasil disimpan.
+- Menggunakan GitHub Actions untuk CI/CD dan pembuatan APK release.
+
+### Fitur Tambahan
+
+Selain memenuhi persyaratan minimum tugas, terdapat beberapa fitur tambahan:
+
+- Mengedit Education menggunakan HTTP PATCH.
+- Menghapus Education menggunakan HTTP DELETE.
+- Menampilkan formulir edit yang sudah terisi data sebelumnya.
+- Menampilkan dialog konfirmasi sebelum menghapus data.
+- Menerapkan pembatasan akses berdasarkan permission pengguna.
+- Menambahkan unit test untuk model Education.
+- Menambahkan unit test ApiClient menggunakan MockClient.
+- Menambahkan widget test untuk fitur Education.
+- Menambahkan pengujian backend untuk validasi dan permission.
+
+## Teknologi yang Digunakan
+
+| Teknologi | Kegunaan |
+|---|---|
+| Flutter 3.47.9 | Framework aplikasi mobile |
+| Dart 3.13.7 | Bahasa pemrograman |
+| Django 5.2 | Framework backend |
+| Django REST Framework | REST API dan autentikasi |
+| Provider | Pengelolaan dependency dan state |
+| json_annotation | Anotasi serialisasi JSON |
+| json_serializable | Pembuatan kode serialisasi |
+| build_runner | Menjalankan code generation |
+| http | Mengirim HTTP request |
+| flutter_test | Pengujian aplikasi Flutter |
+| MockClient | Pengujian HTTP request tanpa server langsung |
+| GitHub Actions | Otomatisasi CI/CD |
+
+## Backend dan REST API
+
+Repository backend Django:
+
+https://github.com/arkadarma/myportofolio/tree/tugas-9
+
+Backend deployment:
+
+https://i-komang54-myportofolio.pws.cs.ui.ac.id/
+
+Endpoint Education:
+
+https://i-komang54-myportofolio.pws.cs.ui.ac.id/api/v1/education/
+
+### Daftar Endpoint
+
+| Method | Endpoint | Akses |
+|---|---|---|
+| GET | `/api/v1/education/` | Publik |
+| GET | `/api/v1/education/<uuid>/` | Publik |
+| POST | `/api/v1/education/` | Pemilik |
+| PATCH | `/api/v1/education/<uuid>/` | Pemilik atau Editor |
+| DELETE | `/api/v1/education/<uuid>/` | Pemilik |
+| GET | `/api/v1/education/permissions/` | Pengguna terautentikasi |
+| POST | `/api/v1/auth/token/` | Login |
+| POST | `/api/v1/auth/logout/` | Pengguna terautentikasi |
+
+Operasi baca dapat dilakukan tanpa login, sedangkan operasi tulis memerlukan autentikasi dan permission yang sesuai. Permission tetap diperiksa pada backend sehingga pembatasan akses tidak hanya bergantung pada antarmuka Flutter.
+
+## Struktur Proyek
+
+Beberapa file utama yang digunakan dalam pengembangan Tugas 9:
+
+```text
+lib/
+├── main.dart
+├── models/
+│   ├── education.dart
+│   └── education.g.dart
+├── screens/
+│   ├── education_list_screen.dart
+│   ├── education_detail_screen.dart
+│   ├── education_form.dart
+│   └── menu.dart
+├── services/
+│   ├── api_client.dart
+│   └── auth_state.dart
+└── widgets/
+    ├── education_fields.dart
+    ├── education_summary_dialog.dart
+    ├── education_write_error.dart
+    └── left_drawer.dart
+
+test/
+├── education_test.dart
+├── education_api_client_test.dart
+├── education_widget_test.dart
+└── widget_test.dart
+
+.github/
+└── workflows/
+    └── main.yaml
+```
+
+File `education.g.dart` merupakan hasil code generation sehingga tidak dimasukkan ke repository GitHub.
+
+Model digunakan untuk merepresentasikan data Education. ApiClient bertanggung jawab atas komunikasi dengan backend, sedangkan AuthState mengelola sesi autentikasi. Keduanya disediakan melalui MultiProvider agar dapat diakses oleh widget yang membutuhkan.
+
+## Instalasi dan Menjalankan Aplikasi
+
+### 1. Clone Repository
+
+Pastikan Flutter SDK dan Git sudah terpasang.
+
+```bash
+git clone -b tugas-9 https://github.com/arkadarma/myportofolio_mobile.git
+cd myportofolio_mobile
+```
+
+### 2. Instal Dependency
+
+```bash
+flutter pub get
+```
+
+### 3. Jalankan Code Generation
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
+
+Perintah tersebut menghasilkan file serialisasi JSON yang dibutuhkan oleh aplikasi.
+
+File hasil code generation tidak disimpan di Git sehingga perlu dihasilkan kembali setelah melakukan clone repository.
+
+### 4. Menjalankan Aplikasi dengan Backend Deployment
+
+```bash
+flutter run -d chrome --dart-define=API_BASE_URL=https://i-komang54-myportofolio.pws.cs.ui.ac.id
+```
+
+API_BASE_URL digunakan untuk menentukan alamat backend yang akan diakses oleh aplikasi tanpa perlu mengubah source code.
+
+### 5. Menjalankan Aplikasi dengan Backend Lokal
+
+Clone repository Django:
+
+```bash
+git clone -b tugas-9 https://github.com/arkadarma/myportofolio.git
+cd myportofolio
+```
+
+Setelah environment dan dependency backend disiapkan, jalankan migrasi dan server Django:
+
+```bash
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Jalankan Flutter melalui Chrome:
+
+```bash
+flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Jika menggunakan emulator Android:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
+
+Alamat 10.0.2.2 digunakan oleh emulator Android untuk mengakses localhost pada komputer host.
+
+## Cara Kerja Aplikasi
+
+### Menampilkan Education
+
+Pengguna dapat membuka halaman daftar Education melalui Home atau Drawer tanpa melakukan login.
+
+Education List Screen mengambil data dari backend melalui ApiClient. FutureBuilder digunakan untuk menampilkan hasil pengambilan data sesuai dengan kondisi loading, berhasil, kosong, atau gagal.
+
+Pengguna dapat memilih salah satu Education untuk melihat informasi secara lebih lengkap pada halaman detail.
+
+### Menambahkan Education
+
+Ketika pengguna ingin menambahkan Education, aplikasi memeriksa status autentikasi melalui ensureLoggedIn(context).
+
+Jika belum login, pengguna akan diarahkan ke halaman login. Setelah berhasil login, pengguna dapat mengisi formulir Education.
+
+Ketika tombol Save ditekan dan seluruh input valid, aplikasi mengirim HTTP POST dengan menyertakan token autentikasi.
+
+Setelah penyimpanan berhasil, daftar Education diperbarui agar data baru langsung ditampilkan.
+
+### Mengedit dan Menghapus Education
+
+Pengguna dengan permission yang sesuai dapat melakukan pengeditan menggunakan HTTP PATCH.
+
+Formulir edit menampilkan data sebelumnya sehingga pengguna tidak perlu mengisi ulang seluruh informasi.
+
+Penghapusan dilakukan menggunakan HTTP DELETE setelah pengguna memberikan konfirmasi melalui dialog.
+
+### Penanganan Kesalahan
+
+ApiClient menggunakan ApiException untuk menangani respons HTTP yang tidak berhasil.
+
+Aplikasi menampilkan pesan kesalahan melalui SnackBar. Jika menerima HTTP 401, sesi yang sudah tidak valid akan dihapus dan pengguna diminta login kembali.
+
+HTTP 403 menunjukkan bahwa pengguna tidak memiliki permission yang diperlukan untuk melakukan operasi tersebut.
+
+## Pengujian
+
+Perintah yang digunakan untuk melakukan pemeriksaan dan pengujian:
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+Pengujian backend Django:
+
+```bash
+python manage.py test
+```
+
+### Hasil Pengujian
+
+Berdasarkan pengujian yang dijalankan selama sesi implementasi menggunakan Codex:
+
+| Pengujian | Hasil |
+|---|---|
+| Dart formatting | Lulus, 28 file diperiksa |
+| Flutter analyze | No issues found |
+| Flutter test | 38 lulus, 0 gagal |
+| Django test | 73 lulus, 0 gagal |
+| GitHub Actions build | Success |
+| GitHub Actions build_apk | Success |
+| APK release | Berhasil dibuat |
+
+Sebanyak 16 pengujian Education baru ditambahkan pada Flutter dan 7 pengujian API Education baru ditambahkan pada Django.
+
+Pengujian mencakup:
+
+- Serialisasi dan deserialisasi Education.
+- Nilai default dan field opsional.
+- GET tanpa autentikasi.
+- POST, PATCH, dan DELETE dengan autentikasi.
+- Penggunaan Authorization header.
+- Penanganan respons HTTP non-2xx.
+- Penanganan HTTP 401.
+- Validasi formulir.
+- Loading, empty, dan error state.
+- Navigasi halaman Education.
+- Pembatasan akses berdasarkan permission.
+- Pengujian regresi terhadap fitur sebelumnya.
+
+### Pengujian End-to-End
+
+Pengujian integrasi dengan backend Django lokal mencakup proses membaca, menambahkan, mengedit, dan menghapus Education.
+
+Pengujian HTTP 401 dilakukan dengan mencabut token akun pengujian melalui Django shell. Ketika formulir dikirim menggunakan token yang sudah tidak valid, aplikasi menghapus sesi dan meminta pengguna login kembali.
+
+Pengujian juga mencakup penolakan operasi tulis oleh pengguna yang tidak memiliki permission, pembatalan penghapusan, Retry, logout, dan RefreshIndicator.
+
+Backend deployment berhasil diakses melalui HTTPS. Endpoint GET Education menghasilkan HTTP 200, sedangkan POST tanpa autentikasi menghasilkan HTTP 401.
+
+Pengujian operasi tulis menggunakan akun terautentikasi dilakukan pada backend lokal. Operasi tulis menggunakan akun pada backend produksi masih perlu diverifikasi secara langsung.
+
+## CI/CD
+
+Proyek menggunakan GitHub Actions dengan konfigurasi workflow pada `.github/workflows/main.yaml`.
+
+Pipeline terdiri dari dua job utama:
+
+### build
+
+Job build menggunakan very_good_workflows untuk:
+
+- Menyiapkan Flutter SDK.
+- Menginstal dependency.
+- Menjalankan code generation.
+- Memeriksa formatting.
+- Menjalankan static analysis.
+- Menjalankan automated testing.
+
+### build_apk
+
+Job build_apk dijalankan setelah job build berhasil.
+
+Job ini menginstal dependency, menjalankan code generation kembali, membangun APK release dengan alamat backend deployment, dan mengunggah APK sebagai artefak bernama `app-release-apk`.
+
+APK juga dapat dibuat secara lokal menggunakan:
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://i-komang54-myportofolio.pws.cs.ui.ac.id
+```
+
+Hasil GitHub Actions:
+
+https://github.com/arkadarma/myportofolio_mobile/actions/runs/46175135901
+
+Artefak APK:
+
+https://github.com/arkadarma/myportofolio_mobile/actions/runs/46175135901/artifacts/15275268412
+
+### Assignment 9
+
+**1. Mengapa kita menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) alih-alih mengirim objek Map<String, dynamic> mentah langsung dari widget? Jelaskan satu bug yang dicegah atau dapat dicegah oleh pendekatan ini pada model bagianmu.**
+
+@JsonSerializable digunakan untuk menghasilkan kode serialisasi dan deserialisasi JSON secara otomatis berdasarkan struktur model Dart.
+
+FieldRename.snake digunakan karena penamaan atribut pada Dart umumnya menggunakan camelCase, sedangkan backend Django menggunakan snake_case.
+
+Sebagai contoh, model Education menggunakan atribut startYear, graduationYear, dan isOngoing. Dengan FieldRename.snake, atribut tersebut secara otomatis dikonversi menjadi start_year, graduation_year, dan is_ongoing ketika dikirim ke backend.
+
+Jika menggunakan Map<String, dynamic> secara manual, terdapat kemungkinan terjadi kesalahan penamaan key. Misalnya, widget mengirim startYear, padahal serializer Django mengharapkan start_year. Kesalahan tersebut dapat menyebabkan validasi gagal atau data tidak diproses sebagaimana mestinya.
+
+@JsonKey(includeToJson: false) digunakan pada atribut id karena UUID Education ditentukan oleh server. ID tetap dapat dibaca dari respons backend, tetapi tidak disertakan dalam JSON ketika melakukan operasi tulis.
+
+Penggunaan model juga membantu menjaga konsistensi tipe data. Sebagai contoh, startYear menggunakan int, graduationYear dapat bernilai null, dan isOngoing memiliki nilai default false.
+
+Dengan demikian, widget tidak perlu menyusun JSON secara manual dan risiko kesalahan penamaan field maupun tipe data dapat dikurangi.
+
+**2. Mengapa Future yang diteruskan ke FutureBuilder harus diinisialisasi di dalam initState() alih-alih langsung di dalam build(), dan mengapa ApiClient sebaiknya melempar ApiException daripada mengembalikan null pada respons HTTP non-2xx?**
+
+Method build() dapat dipanggil berkali-kali oleh Flutter, misalnya ketika terjadi perubahan state, perubahan tema, atau pembangunan ulang widget.
+
+Jika Future dibuat langsung di dalam build(), setiap proses pembangunan ulang widget berpotensi menghasilkan HTTP request baru. Hal tersebut dapat menyebabkan request yang tidak diperlukan, penggunaan jaringan yang berlebihan, dan tampilan loading yang muncul berulang kali.
+
+Pada Education List Screen, Future diinisialisasi melalui initState() sehingga pengambilan data awal dilakukan ketika state halaman pertama kali dibuat.
+
+Future baru hanya dibuat ketika diperlukan, seperti saat pengguna menekan Retry, melakukan refresh, atau setelah operasi tambah, edit, dan hapus berhasil.
+
+ApiClient sebaiknya melempar ApiException karena respons HTTP yang gagal perlu dibedakan dari respons yang berhasil tetapi tidak memiliki data.
+
+Jika ApiClient hanya mengembalikan null, aplikasi akan kesulitan membedakan apakah data memang tidak tersedia, pengguna belum terautentikasi, pengguna tidak memiliki permission, atau server mengalami masalah.
+
+ApiException menyimpan informasi seperti status HTTP dan pesan kesalahan sehingga aplikasi dapat menentukan tindakan yang sesuai.
+
+Sebagai contoh, HTTP 401 menyebabkan aplikasi menghapus sesi yang tidak valid dan meminta pengguna login kembali, sedangkan HTTP 403 menunjukkan bahwa pengguna tidak memiliki permission.
+
+Pendekatan ini membuat penanganan error lebih jelas dan membantu aplikasi memberikan respons yang sesuai kepada pengguna.
+
+**3. Bandingkan SessionAuthentication milik Django (dari Tutorial 04/07) dengan TokenAuthentication milik DRF (dari Tutorial 10). Mengapa myportfolio_mobile menggunakan TokenAuthentication sementara SessionAuthentication tetap diaktifkan pada backend Django?**
+
+SessionAuthentication menggunakan sesi yang disimpan pada server. Setelah pengguna berhasil login, browser menyimpan session cookie yang digunakan untuk mengidentifikasi pengguna pada request berikutnya.
+
+Mekanisme ini sesuai untuk aplikasi web Django karena browser dapat mengelola cookie secara otomatis. Untuk operasi yang mengubah data, SessionAuthentication juga berkaitan dengan perlindungan CSRF.
+
+Sementara itu, TokenAuthentication menggunakan token yang diberikan oleh backend setelah pengguna berhasil melakukan login.
+
+Pada setiap request yang membutuhkan autentikasi, aplikasi mengirim token melalui HTTP header:
+
+```text
+Authorization: Token <key>
+```
+
+MyPortfolio Mobile menggunakan TokenAuthentication karena Flutter berkomunikasi dengan backend sebagai aplikasi client melalui REST API.
+
+Token disimpan dan dikelola melalui AuthState selama sesi aplikasi. ApiClient menggunakan token tersebut untuk melakukan operasi seperti POST, PATCH, dan DELETE Education.
+
+SessionAuthentication tetap diaktifkan pada backend karena proyek Django juga memiliki antarmuka web yang menggunakan mekanisme autentikasi berbasis sesi.
+
+Dengan mempertahankan kedua metode autentikasi, backend dapat melayani aplikasi web Django dan aplikasi mobile Flutter sesuai dengan kebutuhan masing-masing.
+
+Meskipun metode autentikasinya berbeda, permission pada backend tetap menentukan operasi apa saja yang dapat dilakukan oleh pengguna. Token juga harus dikirim melalui koneksi HTTPS pada lingkungan produksi agar tidak mudah disadap.
+
+**4. Jelaskan peran job build (very_good_workflows) dan build_apk dalam pipeline .github/workflows/main.yaml milikmu (termasuk pemeriksaan apa saja yang dijalankan very_good_workflows di balik layar). Mengapa berkas *.g.dart dimasukkan ke .gitignore meskipun CI membutuhkannya untuk menganalisis dan membangun aplikasi?**
+
+Job build menggunakan reusable workflow dari very_good_workflows untuk melakukan pemeriksaan kualitas kode secara otomatis.
+
+Pada konfigurasi proyek ini, workflow menyiapkan Flutter SDK, menginstal dependency, menjalankan perintah setup untuk code generation, memeriksa formatting, menjalankan static analysis, dan menjalankan automated testing.
+
+Pemeriksaan formatting memastikan kode mengikuti standar format Dart. Static analysis digunakan untuk mendeteksi masalah kode dan pelanggaran aturan lint. Automated testing digunakan untuk memeriksa apakah fitur aplikasi berjalan sesuai perilaku yang diharapkan.
+
+Job build_apk bergantung pada keberhasilan job build. Dengan demikian, APK release hanya dibuat setelah pemeriksaan kode dan pengujian berhasil.
+
+Pada job build_apk, dependency dan file hasil code generation disiapkan kembali karena job tersebut berjalan pada runner tersendiri.
+
+Setelah itu, Flutter membangun APK release menggunakan konfigurasi API_BASE_URL yang mengarah ke backend deployment. APK diunggah sebagai artefak app-release-apk sehingga dapat diunduh melalui GitHub Actions.
+
+File *.g.dart dimasukkan ke .gitignore karena merupakan file yang dihasilkan secara otomatis oleh build_runner, bukan source code yang ditulis secara langsung.
+
+Menyimpan file hasil code generation di Git dapat menyebabkan perubahan yang tidak diperlukan, konflik ketika melakukan merge, dan ketidaksesuaian antara model dengan kode hasil generasi.
+
+Walaupun tidak disimpan di repository, file tersebut tetap diperlukan oleh aplikasi karena berisi implementasi fungsi serialisasi dan deserialisasi.
+
+Oleh karena itu, workflow menjalankan build_runner sebelum proses analisis, pengujian, dan pembuatan APK.
+
+File hasil generasi juga dikecualikan melalui analysis_options.yaml agar pemeriksaan lint difokuskan pada source code yang ditulis dan dipelihara oleh pengembang.
+
+Dengan pendekatan tersebut, repository tetap bersih dan proses build dapat direproduksi pada lingkungan lokal maupun GitHub Actions.
+
+## Penggunaan AI dan Pemeriksaan Mandiri
+
+Dalam pengerjaan Assignment 9, saya menggunakan ChatGPT sebagai alat bantu pengembangan.
+
+ChatGPT digunakan untuk membantu memahami instruksi tugas, menganalisis rubrik penilaian, dan membantu menyusun dokumentasi README.
+
+Strategi prompting yang digunakan adalah memberikan PDF tugas, konteks repository, commit awal Tutorial 10, checklist persyaratan, serta target berdasarkan rubrik penilaian.
+
+Saya juga memberikan batasan agar Chatgpt tidak langsung kasih tau jawabannya tapi menuntun saya agar saya juga bisa mengerti.
+
+Penggunaan AI tidak selalu menghasilkan implementasi yang langsung benar. Oleh karena itu, proses implementasi disertai pengujian dan perbaikan secara bertahap.
+
+### Kendala dan Perbaikan
+
+Beberapa masalah yang ditemukan selama pengembangan dengan bantuan Codex:
+
+| Kendala | Perbaikan |
+|---|---|
+| Callback setState mengembalikan Future | Memisahkan operasi asynchronous dari pembaruan state agar callback setState tetap sinkron |
+| Informasi detail kurang terbaca oleh pembaca layar | Memperbaiki komponen tampilan dan aksesibilitas |
+| Build Gradle terkendala lokasi file pada iCloud | Menggunakan salinan build yang terisolasi |
+| Flag build_runner lama tidak lagi diperlukan pada versi yang digunakan | Memastikan code generation tetap menghasilkan file yang diperlukan |
+| Push workflow terkendala scope token Git | Menggunakan konektor GitHub yang telah terotorisasi |
+
+Permasalahan tersebut menunjukkan bahwa AI tetap dapat menghasilkan kode yang memiliki kesalahan atau mengalami kendala akibat perbedaan lingkungan pengembangan.
+
+Hasil AI perlu diperiksa melalui source code, automated testing, static analysis, dan pengujian langsung terhadap aplikasi. Keberhasilan sebuah perintah atau pengujian juga tidak secara otomatis membuktikan bahwa seluruh perilaku aplikasi sudah benar pada setiap lingkungan.
+
+### Pemeriksaan Mandiri
+
+Beberapa hal yang perlu saya verifikasi secara langsung sebelum pengumpulan:
+
+- [ ] Menjalankan aplikasi dengan backend deployment.
+- [ ] Memeriksa daftar dan detail Education tanpa login.
+- [ ] Mencoba login menggunakan akun sendiri.
+- [ ] Mencoba menambahkan Education.
+- [ ] Mencoba mengedit Education.
+- [ ] Mencoba menghapus Education.
+- [ ] Memeriksa logout dan pembatasan akses.
+- [ ] Membaca kembali source code dan memahami alur implementasi.
+- [ ] Memastikan GitHub Actions berhasil pada commit terakhir.
+
+AI digunakan sebagai alat bantu pengembangan. Pemahaman terhadap kode, pemeriksaan akhir, dan tanggung jawab atas hasil pengumpulan tetap menjadi tanggung jawab saya.
+
+## Rencana Pengembangan
+
+Beberapa fitur yang dapat dikembangkan pada masa mendatang:
+
+- Menambahkan integrasi backend untuk bagian portofolio lainnya.
+- Menambahkan fitur pencarian dan filter Education.
+- Meningkatkan tampilan antarmuka aplikasi.
+- Memperluas cakupan integration test.
+- Mengembangkan mekanisme penyimpanan sesi autentikasi yang aman.
